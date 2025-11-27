@@ -42,11 +42,11 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
     const newErrors: Record<string, string> = {};
     if (!form.nume.trim()) newErrors.nume = "Numele este obligatoriu";
     if (!form.prenume.trim()) newErrors.prenume = "Prenumele este obligatoriu";
-    if (form.cnp.length !== 13) newErrors.cnp = "CNP-ul trebuie să aibă 13 cifre";
+    if (form.cnp.length !== 13) newErrors.cnp = "CNP-ul trebuie sa aiba 13 cifre";
     if (!form.serieCI.trim()) newErrors.serieCI = "Seria CI este obligatorie";
-    if (!form.numarCI.trim()) newErrors.numarCI = "Numărul CI este obligatoriu";
+    if (!form.numarCI.trim()) newErrors.numarCI = "Numarul CI este obligatoriu";
     if (!form.adresa.trim()) newErrors.adresa = "Adresa este obligatorie";
-    if (!form.dataNasterii) newErrors.dataNasterii = "Data nașterii este obligatorie";
+    if (!form.dataNasterii) newErrors.dataNasterii = "Data nasterii este obligatorie";
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -61,7 +61,7 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
   return (
     <div className="modal">
       <div className="modal-content">
-        <h2>{person ? "Editează persoană" : "Adaugă persoană"}</h2>
+        <h2>{person ? "Editati persoana" : "Adauga persoana"}</h2>
 
         <div className="form-group">
           <label>Nume *</label>
@@ -103,6 +103,7 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
             name="serieCI"
             value={form.serieCI}
             onChange={handleChange}
+            maxLength={2}
             className={`input ${errors.serieCI ? "error" : ""}`}
           />
           {errors.serieCI && <div className="error-text">{errors.serieCI}</div>}
@@ -114,6 +115,7 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
             name="numarCI"
             value={form.numarCI}
             onChange={handleChange}
+            maxLength={6}
             className={`input ${errors.numarCI ? "error" : ""}`}
           />
           {errors.numarCI && <div className="error-text">{errors.numarCI}</div>}
@@ -131,7 +133,7 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
         </div>
 
         <div className="form-group">
-          <label>Data nașterii *</label>
+          <label>Data nasterii *</label>
           <input
             type="date"
             name="dataNasterii"
@@ -143,17 +145,17 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
         </div>
 
         <div className="form-group">
-          <label>Poză CI</label>
+          <label>Poza CI</label>
           <input type="file" accept="image/*" onChange={handlePhoto} />
           {form.pozaCI && <img src={form.pozaCI} alt="Preview" style={{ marginTop: "0.5rem", maxWidth: "150px", borderRadius: "8px" }} />}
         </div>
 
         <div className="modal-actions">
           <button className="btn btn-secondary" onClick={onClose}>
-            Anulează
+            Anuleaza
           </button>
           <button className="btn btn-primary" onClick={handleSubmit}>
-            Salvează
+            Salveaza
           </button>
         </div>
       </div>
