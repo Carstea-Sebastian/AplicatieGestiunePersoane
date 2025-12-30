@@ -14,10 +14,17 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
       nume: "",
       prenume: "",
       cnp: "",
+      sex: "",
+      cetatenie: "Romana",
+      locNastere: "",
+      judetNastere: "",
+      dataNasterii: "",
       serieCI: "",
       numarCI: "",
+      dataEmiterii: "",
+      dataExpirareCI: "",
+      emisDe: "",
       adresa: "",
-      dataNasterii: "",
     }
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,29 +46,77 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
   };
 
   const validate = () => {
-    const newErrors: Record<string, string> = {};
-    if (!form.nume.trim()) newErrors.nume = "Numele este obligatoriu";
-    if (!form.prenume.trim()) newErrors.prenume = "Prenumele este obligatoriu";
-    if (form.cnp.length !== 13) newErrors.cnp = "CNP-ul trebuie sa aiba 13 cifre";
-    if (!form.serieCI.trim()) newErrors.serieCI = "Seria CI este obligatorie";
-    if (!form.numarCI.trim()) newErrors.numarCI = "Numarul CI este obligatoriu";
-    if (!form.adresa.trim()) newErrors.adresa = "Adresa este obligatorie";
-    if (!form.dataNasterii) newErrors.dataNasterii = "Data nasterii este obligatorie";
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  const newErrors: Record<string, string> = {};
+  
+  if (!form.nume?.trim()) newErrors.nume = "Numele este obligatoriu";
+  if (!form.prenume?.trim()) newErrors.prenume = "Prenumele este obligatoriu";
+  if (!form.cnp || form.cnp.length !== 13) newErrors.cnp = "CNP-ul trebuie sa aiba 13 cifre";
+  if (!form.sex) newErrors.sex = "Sexul este obligatoriu";
+  if (!form.cetatenie?.trim()) newErrors.cetatenie = "Cetatenia este obligatorie";
+  if (!form.locNastere?.trim()) newErrors.locNastere = "Localitatea de nastere este obligatorie";
+  if (!form.judetNastere?.trim()) newErrors.judetNastere = "Judetul de nastere este obligatoriu";
+  if (!form.dataNasterii) newErrors.dataNasterii = "Data nasterii este obligatorie";
+  if (!form.serieCI?.trim()) newErrors.serieCI = "Seria CI este obligatorie";
+  if (!form.numarCI?.trim()) newErrors.numarCI = "Numarul CI este obligatoriu";
+  if (!form.dataEmiterii) newErrors.dataEmiterii = "Data emiterii este obligatorie";
+  if (!form.dataExpirareCI) newErrors.dataExpirareCI = "Data expirarii CI este obligatorie";
+  if (!form.emisDe?.trim()) newErrors.emisDe = "Autoritatea emitenta este obligatorie";
+  if (!form.adresa?.trim()) newErrors.adresa = "Adresa este obligatorie";
+  
+  setErrors(newErrors);
+  return Object.keys(newErrors).length === 0;
+};
 
-  const handleSubmit = () => {
-    if (validate()) {
-      onSave(form);
+  const handleSubmit = async () => {
+    if (!validate()) {
+      return;
+    }
+
+    try {
+      const { id, ...restulDatelor } = form;
+
+      const response = await fetch("http://127.0.0.1:8000/api/persoane", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify(restulDatelor),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 422) {
+            const serverErrors: Record<string, string> = {};
+            if (data.errors) {
+                Object.keys(data.errors).forEach((key) => {
+                    serverErrors[key] = data.errors[key][0];
+                });
+                setErrors(serverErrors);
+            }
+            alert("Exista erori de validare.");
+        } else {
+            throw new Error(data.message || "Eroare necunoscuta la server");
+        }
+        return;
+      }
+
+      alert("Persoana a fost salvata cu succes!");
+      
+      onSave(data.person); 
+      onClose();
+
+    } catch (error) {
+      console.error("Eroare la salvare:", error);
+      alert("Nu s-a putut conecta la server. Asigura-te ca ruleaza pe portul 8000.");
     }
   };
 
   return (
     <div className="modal">
       <div className="modal-content">
-        <h2>{person ? "Editati persoana" : "Adauga persoana"}</h2>
+        <h2>{person ? "Editeaza persoana" : "Adauga persoana"}</h2>
 
         <div className="form-group">
           <label>Nume *</label>
@@ -98,38 +153,51 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
         </div>
 
         <div className="form-group">
-          <label>Serie CI *</label>
-          <input
-            name="serieCI"
-            value={form.serieCI}
-            onChange={handleChange}
-            maxLength={2}
-            className={`input ${errors.serieCI ? "error" : ""}`}
-          />
-          {errors.serieCI && <div className="error-text">{errors.serieCI}</div>}
+          <label>Sex *</label>
+          <select
+            name="sex"
+            value={form.sex}
+            onChange={(e) => handleChange(e as any)}
+            className={`input ${errors.sex ? "error" : ""}`}
+          >
+            <option value="">Selecteaza</option>
+            <option value="M">Masculin</option>
+            <option value="F">Feminin</option>
+          </select>
+          {errors.sex && <div className="error-text">{errors.sex}</div>}
         </div>
 
         <div className="form-group">
-          <label>Număr CI *</label>
+          <label>Cetatenie *</label>
           <input
-            name="numarCI"
-            value={form.numarCI}
+            name="cetatenie"
+            value={form.cetatenie}
             onChange={handleChange}
-            maxLength={6}
-            className={`input ${errors.numarCI ? "error" : ""}`}
+            className={`input ${errors.cetatenie ? "error" : ""}`}
           />
-          {errors.numarCI && <div className="error-text">{errors.numarCI}</div>}
+          {errors.cetatenie && <div className="error-text">{errors.cetatenie}</div>}
         </div>
 
         <div className="form-group">
-          <label>Adresă *</label>
+          <label>Localitatea *</label>
           <input
-            name="adresa"
-            value={form.adresa}
+            name="locNastere"
+            value={form.locNastere}
             onChange={handleChange}
-            className={`input ${errors.adresa ? "error" : ""}`}
+            className={`input ${errors.locNastere ? "error" : ""}`}
           />
-          {errors.adresa && <div className="error-text">{errors.adresa}</div>}
+          {errors.locNastere && <div className="error-text">{errors.locNastere}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Judetul *</label>
+          <input
+            name="judetNastere"
+            value={form.judetNastere}
+            onChange={handleChange}
+            className={`input ${errors.judetNastere ? "error" : ""}`}
+          />
+          {errors.judetNastere && <div className="error-text">{errors.judetNastere}</div>}
         </div>
 
         <div className="form-group">
@@ -142,6 +210,75 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
             className={`input ${errors.dataNasterii ? "error" : ""}`}
           />
           {errors.dataNasterii && <div className="error-text">{errors.dataNasterii}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Serie CI *</label>
+          <input
+            name="serieCI"
+            value={form.serieCI}
+            onChange={handleChange}
+            className={`input ${errors.serieCI ? "error" : ""}`}
+          />
+          {errors.serieCI && <div className="error-text">{errors.serieCI}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Numar CI *</label>
+          <input
+            name="numarCI"
+            value={form.numarCI}
+            onChange={handleChange}
+            className={`input ${errors.numarCI ? "error" : ""}`}
+          />
+          {errors.numarCI && <div className="error-text">{errors.numarCI}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Adresa *</label>
+          <input
+            name="adresa"
+            value={form.adresa}
+            onChange={handleChange}
+            className={`input ${errors.adresa ? "error" : ""}`}
+          />
+          {errors.adresa && <div className="error-text">{errors.adresa}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Data emiterii CI *</label>
+          <input
+            type="date"
+            name="dataEmiterii"
+            value={form.dataEmiterii}
+            onChange={handleChange}
+            className={`input ${errors.dataEmiterii ? "error" : ""}`}
+          />
+          {errors.dataEmiterii && <div className="error-text">{errors.dataEmiterii}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Data expirare CI *</label>
+          <input
+            type="date"
+            name="dataExpirareCI"
+            value={form.dataExpirareCI}
+            onChange={handleChange}
+            className={`input ${errors.dataExpirareCI ? "error" : ""}`}
+          />
+          {errors.dataExpirareCI && <div className="error-text">{errors.dataExpirareCI}</div>}
+        </div>
+
+        <div className="form-group">
+          <label>Emis de *</label>
+          <input
+            name="emisDe"
+            value={form.emisDe}
+            onChange={handleChange}
+            placeholder="ex: SPCLEP SECTOR 1"
+            className={`input ${errors.emisDe ? "error" : ""}`}
+          />
+          {errors.emisDe && <div className="error-text">{errors.emisDe}</div>}
         </div>
 
         <div className="form-group">

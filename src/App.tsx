@@ -1,30 +1,47 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Person } from "./Interfaces/Interfaces";
 import PersonForm from "./Componente/PersonForm";
 import "./css/index.css";
 
-const LOCAL_ST_KEY="gestiune-persoane";
+const LOCAL_ST_KEY = "gestiune-persoane";
 
 const App: React.FC = () => {
-  const [persons,setPersons]=useState<Person[]>(()=>{
-    const saved= localStorage.getItem(LOCAL_ST_KEY);
-    return saved ? JSON.parse(saved):[];
-  })
-  
+  const [persons, setPersons] = useState<Person[]>(() => {
+    const saved = localStorage.getItem(LOCAL_ST_KEY);
+    return saved ? JSON.parse(saved) : [];
+  });
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Person | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editPerson, setEditPerson] = useState<Person | null>(null);
 
-  useEffect(()=>{
-    localStorage.setItem(LOCAL_ST_KEY,JSON.stringify(persons));
-  },[persons]);
+  useEffect(() => {
+    localStorage.setItem(LOCAL_ST_KEY, JSON.stringify(persons));
+  }, [persons]);
+
+  const checkExpiration = (dateStr: string) => {
+    const today = new Date();
+    const expirationDate = new Date(dateStr);
+    const diffTime = expirationDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      return { 
+        status: 'expired', 
+        message: `CI expirat (${expirationDate.toLocaleDateString('ro-RO')})!`, 
+        days: Math.abs(diffDays) 
+      };
+    } else if (diffDays <= 30) {
+      return { status: 'expiring-soon', message: `Expiră în ${diffDays} zile!`, days: diffDays };
+    }
+    return { status: 'valid', message: '', days: diffDays };
+  };
 
   const filtered = persons.filter((p) =>
     `${p.nume} ${p.prenume}`.toLowerCase().includes(search.toLowerCase())
   );
 
-  const Save = (person: Person) => {
+  const handleSave = (person: Person) => {
     if (editPerson) {
       setPersons(persons.map(p => p.id === person.id ? person : p));
     } else {
@@ -34,12 +51,12 @@ const App: React.FC = () => {
     setEditPerson(null);
   };
 
-  const Edit = (person: Person) => {
+  const handleEdit = (person: Person) => {
     setEditPerson(person);
     setShowForm(true);
   };
 
-  const Delete = (id: string) => {
+  const handleDelete = (id: string) => {
     if (window.confirm("Sigur doresti sa stergi persoana?")) {
       setPersons(persons.filter(p => p.id !== id));
       if (selected?.id === id) setSelected(null);
@@ -47,7 +64,7 @@ const App: React.FC = () => {
   };
 
   const copyToClipboard = (p: Person) => {
-    const text = `Subsemnatul ${p.nume} ${p.prenume}, CNP ${p.cnp}, domiciliat in ${p.adresa}`;
+    const text = `Subsemnatul ${p.nume} ${p.prenume}, CNP ${p.cnp}, domiciliat in ${p.adresa}, data nasterii ${p.dataNasterii}, cu seria ${p.serieCI}, numarul ${p.numarCI}, data emiterii ${p.dataEmiterii}, data expirare ${p.dataExpirareCI}, emis de ${p.emisDe}, adresa ${p.adresa}`;
     navigator.clipboard.writeText(text);
     alert("Date copiate în clipboard");
   };
@@ -77,18 +94,26 @@ const App: React.FC = () => {
       <div className="grid">
         <div className="list">
           {filtered.length === 0 ? (
-            <div className="empty">Nicio persoana gasita</div>
+            <div className="empty">Nicio persoana gasită</div>
           ) : (
-            filtered.map((p) => (
-              <div
-                key={p.id}
-                className={`person-item ${selected?.id === p.id ? "active" : ""}`}
-                onClick={() => setSelected(p)}
-              >
-                <strong>{p.nume} {p.prenume}</strong>
-                <div style={{ fontSize: "0.875rem", color: "#64748b" }}>CNP: {p.cnp}</div>
-              </div>
-            ))
+            filtered.map((p) => {
+              const expiration = checkExpiration(p.dataExpirareCI);
+              return (
+                <div
+                  key={p.id}
+                  className={`person-item ${selected?.id === p.id ? "active" : ""} ${expiration.status === 'expired' ? 'expired' : expiration.status === 'expiring-soon' ? 'expiring-soon' : ''}`}
+                  onClick={() => setSelected(p)}
+                >
+                  <strong>{p.nume} {p.prenume}</strong>
+                  <div style={{ fontSize: "0.875rem", color: "#64748b" }}>CNP: {p.cnp}</div>
+                  {expiration.status !== 'valid' && (
+                    <div style={{ fontSize: "0.75rem", fontWeight: "600", marginTop: "0.25rem", color: expiration.status === 'expired' ? '#dc2626' : '#d97706' }}>
+                      {expiration.message}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
 
@@ -98,10 +123,35 @@ const App: React.FC = () => {
             <p><strong>Nume:</strong> {selected.nume}</p>
             <p><strong>Prenume:</strong> {selected.prenume}</p>
             <p><strong>CNP:</strong> {selected.cnp}</p>
+            <p><strong>Sex:</strong> {selected.sex === 'M' ? 'Masculin' : 'Feminin'}</p>
+            <p><strong>Cetatenie:</strong> {selected.cetatenie}</p>
+            <p><strong>Localitatea nasterii:</strong> {selected.locNastere}</p>
+            <p><strong>Judetul:</strong> {selected.judetNastere}</p>
+            <p><strong>Data nasterii:</strong> {selected.dataNasterii}</p>
             <p><strong>Serie CI:</strong> {selected.serieCI}</p>
             <p><strong>Numar CI:</strong> {selected.numarCI}</p>
-            <p><strong>Adresa:</strong> {selected.adresa}</p>
-            <p><strong>Data nasterii:</strong> {selected.dataNasterii}</p>
+            <p><strong>Data emiterii:</strong> {selected.dataEmiterii}</p>
+            <p><strong>Data expirare CI:</strong> {selected.dataExpirareCI}</p>
+            <p><strong>Emis de:</strong> {selected.emisDe}</p>
+            <p><strong>Adresă:</strong> {selected.adresa}</p>
+
+            {(() => {
+              const expiration = checkExpiration(selected.dataExpirareCI);
+              if (expiration.status === 'expired') {
+                return (
+                  <div className="alert alert-danger " color="red">
+                    ⚠️ {expiration.message}
+                  </div>
+                );
+              } else if (expiration.status === 'expiring-soon') {
+                return (
+                  <div className="alert alert-warning">
+                    ⏰ {expiration.message}
+                  </div>
+                );
+              }
+              return null;
+            })()}
 
             {selected.pozaCI && <img src={selected.pozaCI} alt="CI" />}
 
@@ -109,10 +159,10 @@ const App: React.FC = () => {
               <button onClick={() => copyToClipboard(selected)} className="btn btn-success">
                 Copiaza date
               </button>
-              <button onClick={() => Edit(selected)} className="btn btn-primary">
+              <button onClick={() => handleEdit(selected)} className="btn btn-primary">
                 Editeaza
               </button>
-              <button onClick={() => Delete(selected.id)} className="btn btn-danger">
+              <button onClick={() => handleDelete(selected.id)} className="btn btn-danger">
                 Sterge
               </button>
             </div>
@@ -129,7 +179,7 @@ const App: React.FC = () => {
             setShowForm(false);
             setEditPerson(null);
           }}
-          onSave={Save}
+          onSave={handleSave}
         />
       )}
     </div>
