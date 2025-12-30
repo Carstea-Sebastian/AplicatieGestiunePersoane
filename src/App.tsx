@@ -3,22 +3,33 @@ import { Person } from "./Interfaces/Interfaces";
 import PersonForm from "./Componente/PersonForm";
 import "./css/index.css";
 
-const LOCAL_ST_KEY = "gestiune-persoane";
-
 const App: React.FC = () => {
-  const [persons, setPersons] = useState<Person[]>(() => {
-    const saved = localStorage.getItem(LOCAL_ST_KEY);
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [persons, setPersons] = useState<Person[]>([]);
+
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Person | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editPerson, setEditPerson] = useState<Person | null>(null);
 
   useEffect(() => {
-    localStorage.setItem(LOCAL_ST_KEY, JSON.stringify(persons));
-  }, [persons]);
+    fetchPersons();
+  }, []);
 
+  const fetchPersons = async () => {
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/persoane");
+      
+      if (!response.ok) {
+        throw new Error("Nu s-a putut conecta la server");
+      }
+
+      const data = await response.json();
+      setPersons(data); 
+    } catch (error) {
+      console.error("Eroare la incarcare:", error);
+    }
+  };
+  
   const checkExpiration = (dateStr: string) => {
     const today = new Date();
     const expirationDate = new Date(dateStr);
@@ -41,11 +52,12 @@ const App: React.FC = () => {
     `${p.nume} ${p.prenume}`.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleSave = (person: Person) => {
-    if (editPerson) {
-      setPersons(persons.map(p => p.id === person.id ? person : p));
+  const handleSave = (savedPerson: Person) => {
+    const exists = persons.some((p) => p.id === savedPerson.id);
+    if (exists) {
+      setPersons(persons.map((p) => (p.id === savedPerson.id ? savedPerson : p)));
     } else {
-      setPersons([...persons, person]);
+      setPersons([savedPerson, ...persons]);
     }
     setShowForm(false);
     setEditPerson(null);

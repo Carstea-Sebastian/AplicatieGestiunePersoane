@@ -68,48 +68,55 @@ const PersonForm: React.FC<PersonFormProps> = ({ person, onClose, onSave }) => {
 };
 
   const handleSubmit = async () => {
-    if (!validate()) {
-      return;
-    }
+    if (!validate()) return;
+
+    // Aflam daca suntem pe Modificare (avem un prop 'person' valid cu ID) sau Adaugare
+    // Atentie: 'person' este prop-ul primit de componenta, nu state-ul 'form'
+    const isEditMode = !!person && !!person.id; 
+
+    const url = isEditMode 
+        ? `http://127.0.0.1:8000/api/persoane/${person.id}` 
+        : "http://127.0.0.1:8000/api/persoane";            
+
+    const method = isEditMode ? "PUT" : "POST";
 
     try {
-      const { id, ...restulDatelor } = form;
+      const { id, ...dateFaraId } = form;
+      const payload = isEditMode ? form : dateFaraId; 
 
-      const response = await fetch("http://127.0.0.1:8000/api/persoane", {
-        method: "POST",
+      const response = await fetch(url, {
+        method: method,
         headers: {
           "Content-Type": "application/json",
           "Accept": "application/json",
         },
-        body: JSON.stringify(restulDatelor),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        if (response.status === 422) {
+        if (response.status === 422 && data.errors) {
             const serverErrors: Record<string, string> = {};
-            if (data.errors) {
-                Object.keys(data.errors).forEach((key) => {
-                    serverErrors[key] = data.errors[key][0];
-                });
-                setErrors(serverErrors);
-            }
-            alert("Exista erori de validare.");
+            Object.keys(data.errors).forEach((key) => {
+                serverErrors[key] = data.errors[key][0];
+            });
+            setErrors(serverErrors);
+            alert("Verifica erorile din formular (campuri rosii).");
         } else {
-            throw new Error(data.message || "Eroare necunoscuta la server");
+            throw new Error(data.message || "Eroare la server");
         }
         return;
       }
 
-      alert("Persoana a fost salvata cu succes!");
+      alert(isEditMode ? "Modificarile au fost salvate!" : "Persoana a fost adaugata!");
       
       onSave(data.person); 
       onClose();
 
     } catch (error) {
-      console.error("Eroare la salvare:", error);
-      alert("Nu s-a putut conecta la server. Asigura-te ca ruleaza pe portul 8000.");
+      console.error("Eroare:", error);
+      alert("Nu s-a putut salva. Verifica conexiunea.");
     }
   };
 
